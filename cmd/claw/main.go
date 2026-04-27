@@ -5,11 +5,33 @@ import (
 	"log"
 	"os"
 
-	"github.com/image9f/go-tiny-claw/internal/engine"
 	// "github.com/image9f/go-tiny-claw/internal/provider"
+	"github.com/image9f/go-tiny-claw/internal/engine"
+	"github.com/image9f/go-tiny-claw/internal/provider"
 	"github.com/image9f/go-tiny-claw/internal/schema"
 	// "github.com/image9f/go-tiny-claw/internal/tools"
 )
+
+// 伪造的工具注册表（用于测试Provider的工具提取能力）
+type mockRegistry struct{}
+
+func (m *mockRegistry) GetAvailableTools() []schema.ToolDefinition {
+	return []schema.ToolDefinition{
+		{
+			Name:        "get_weather",
+			Description: "获取指定城市的当前天气情况",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"city": map[string]interface{}{
+						"type": "string",
+					},
+				},
+				"required": []string{"city"},
+			},
+		},
+	}
+}
 
 /*
  * 1. 伪造的大模型Provider
@@ -47,9 +69,47 @@ func (m *mockProvider) Generate(ctx context.Context, msgs []schema.Message, tool
 	}, nil
 }
 
+func (m *mockRegistry) Execute(ctx context.Context, call schema.ToolCall) schema.ToolResult {
+	log.Printf(" -> [Mock 工具执行] 获取%s的天气中...\n", call.Name)
+	return schema.ToolResult{
+		ToolCallID: call.ID,
+		Output:     "API 返回：今天是晴天，气温25度。",
+		IsError:    false,
+	}
+}
+
+func main() {
+
+	//确保已经设置 MINIMAX_API_KEY
+	if os.Getenv("MINIMAX_API_KEY") == "" {
+		log.Fatal("请先导出 MINIMAX_API_KEY 环境变量")
+	}
+
+	worDir, _ := os.Getwd()
+
+	// 1. 初始化真实的Provider大脑（指向MiMAX M2.7)
+	// llmProvider := provider.NewZhipuClaudeProvider("glm-4.5-air")
+	llmProvider := provider.NewMinimaxClaudeProvider("minimax-m2.7")
+
+	// 2. 注入伪造的工具注册表
+	registry := &mockRegistry{}
+
+	// 3. 实例化并运行引擎，开启EnableThinking = true（开启慢思考阶段）
+	eng := engine.NewAgentEngine(llmProvider, registry, worDir, true)
+
+	// 设定测试任务
+	prompt := "我想去北京跑步，帮我查查天气适合吗"
+
+	err := eng.Run(context.Background(), prompt)
+	if err != nil {
+		log.Fatalf("引擎运行崩溃：%v", err)
+	}
+}
+
 /*
- * 2. 伪造的Tool Registry
- */
+//
+// 2. 伪造的Tool Registry
+//
 type mockRegistry struct{}
 
 func (m *mockRegistry) GetAvailableTools() []schema.ToolDefinition {
@@ -66,9 +126,8 @@ func (m *mockRegistry) Execute(ctx context.Context, call schema.ToolCall) schema
 	}
 }
 
-/*
- * 3. 组装运行
- */
+
+// 3. 组装运行
 func main() {
 	// 获取当前执行目录作为WorkDir 物理边界
 	workDir, _ := os.Getwd()
@@ -85,3 +144,4 @@ func main() {
 		log.Fatalf("引擎崩溃：%s\n", err)
 	}
 }
+*/
