@@ -8,10 +8,11 @@ import (
 	// "github.com/image9f/go-tiny-claw/internal/provider"
 	"github.com/image9f/go-tiny-claw/internal/engine"
 	"github.com/image9f/go-tiny-claw/internal/provider"
-	"github.com/image9f/go-tiny-claw/internal/schema"
+	"github.com/image9f/go-tiny-claw/internal/tools"
 	// "github.com/image9f/go-tiny-claw/internal/tools"
 )
 
+/*
 // 伪造的工具注册表（用于测试Provider的工具提取能力）
 type mockRegistry struct{}
 
@@ -33,9 +34,9 @@ func (m *mockRegistry) GetAvailableTools() []schema.ToolDefinition {
 	}
 }
 
-/*
- * 1. 伪造的大模型Provider
- */
+//
+// 1. 伪造的大模型Provider
+//
 type mockProvider struct {
 	turn int
 }
@@ -77,6 +78,7 @@ func (m *mockRegistry) Execute(ctx context.Context, call schema.ToolCall) schema
 		IsError:    false,
 	}
 }
+*/
 
 func main() {
 
@@ -85,20 +87,25 @@ func main() {
 		log.Fatal("请先导出 MINIMAX_API_KEY 环境变量")
 	}
 
+	// 1. 获取工作区物理边界
 	worDir, _ := os.Getwd()
 
-	// 1. 初始化真实的Provider大脑（指向MiMAX M2.7)
+	// 2. 初始化真实的Provider大脑（指向MINIMAX M2.7)
 	// llmProvider := provider.NewZhipuClaudeProvider("glm-4.5-air")
 	llmProvider := provider.NewMinimaxClaudeProvider("minimax-m2.7")
 
-	// 2. 注入伪造的工具注册表
-	registry := &mockRegistry{}
+	// 3. 初始化真实的Tool Registry
+	registry := tools.NewRegistry()
 
-	// 3. 实例化并运行引擎，开启EnableThinking = true（开启慢思考阶段）
-	eng := engine.NewAgentEngine(llmProvider, registry, worDir, true)
+	// 4. 将真实的ReadFile工具挂载到注册表中
+	readFileTool := tools.NewReadFileTool(worDir)
+	registry.Registry(readFileTool)
 
-	// 设定测试任务
-	prompt := "我想去北京跑步，帮我查查天气适合吗"
+	// 5. 实例化并运行引擎，开启EnableThinking = true（开启慢思考阶段）
+	eng := engine.NewAgentEngine(llmProvider, registry, worDir, false)
+
+	// 6. 下发一个必须通过真实工具才能完成的任务
+	prompt := "请调用工具读取下当前工作区目录下hello.txt文件的内容，并用一句话向我总结它说了什么"
 
 	err := eng.Run(context.Background(), prompt)
 	if err != nil {

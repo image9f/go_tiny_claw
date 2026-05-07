@@ -33,6 +33,21 @@ func NewZhipuOpenAIProvider(model string) *OpenAIProvider {
 	}
 }
 
+// NewMinimaxOpenAIProvider 构造函数：基于 OpenAI V3 SDK，指向智谱底座
+func NewMinimaxOpenAIProvider(model string) *OpenAIProvider {
+	apiKey := os.Getenv("MINIMAX_API_KEY")
+	if apiKey == "" {
+		panic("请设置 MINIMAX_API_KEY 环境变量")
+	}
+	// 核心：将官方 SDK 的地址替换为MINIMAX的兼容端点
+	baseURL := "https://api.minimaxi.com/v1"
+
+	return &OpenAIProvider{
+		client: openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseURL)),
+		model:  model,
+	}
+}
+
 func (p *OpenAIProvider) Generate(ctx context.Context, msgs []schema.Message, availableTools []schema.ToolDefinition) (*schema.Message, error) {
 	var openaiMsgs []openai.ChatCompletionMessageParamUnion
 
