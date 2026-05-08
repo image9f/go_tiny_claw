@@ -102,6 +102,9 @@ func main() {
 	registry.Registry(tools.NewBashTool(workDir))
 	registry.Registry(tools.NewWriteFileTool(workDir))
 
+	//【新增挂载】
+	registry.Registry(tools.NewEditFileTool(workDir))
+
 	// 5. 实例化并运行引擎，开启EnableThinking = true（开启慢思考阶段）
 	eng := engine.NewAgentEngine(llmProvider, registry, workDir, false)
 
@@ -109,12 +112,20 @@ func main() {
 	// prompt := "请调用工具读取下当前工作区目录下hello.txt文件的内容，并用一句话向我总结它说了什么"
 
 	// 发起一个需要连贯物理动作的任务
-	prompt := `
-	请帮我执行以下操作：
-	1. 用bash查看下我当前电脑的go版本
-	2. 帮我写一个简单的helloworld.go文件，输出"Hello, go-tiny-claw"
-	3. 用bash编译并运行这个go文件，确认它能正常工作
-	`
+	// prompt := `
+	// 请帮我执行以下操作：
+	// 1. 用bash查看下我当前电脑的go版本
+	// 2. 帮我写一个简单的helloworld.go文件，输出"Hello, go-tiny-claw"
+	// 3. 用bash编译并运行这个go文件，确认它能正常工作
+	// `
+
+	prompt := ` 
+	我当前目录下有一个 server.go 文件。 
+	请帮我把里面 "TODO: 增加鉴权逻辑" 下面的那个 if 语句，整个替换为： 
+	if user == nil { 
+		fmt.Println("Forbidden!") 
+		return 
+	}`
 
 	err := eng.Run(context.Background(), prompt)
 	if err != nil {
