@@ -88,7 +88,7 @@ func main() {
 	}
 
 	// 1. 获取工作区物理边界
-	worDir, _ := os.Getwd()
+	workDir, _ := os.Getwd()
 
 	// 2. 初始化真实的Provider大脑（指向MINIMAX M2.7)
 	// llmProvider := provider.NewZhipuClaudeProvider("glm-4.5-air")
@@ -97,15 +97,24 @@ func main() {
 	// 3. 初始化真实的Tool Registry
 	registry := tools.NewRegistry()
 
-	// 4. 将真实的ReadFile工具挂载到注册表中
-	readFileTool := tools.NewReadFileTool(worDir)
-	registry.Registry(readFileTool)
+	// 4. 挂载工具集
+	registry.Registry(tools.NewReadFileTool(workDir))
+	registry.Registry(tools.NewBashTool(workDir))
+	registry.Registry(tools.NewWriteFileTool(workDir))
 
 	// 5. 实例化并运行引擎，开启EnableThinking = true（开启慢思考阶段）
-	eng := engine.NewAgentEngine(llmProvider, registry, worDir, false)
+	eng := engine.NewAgentEngine(llmProvider, registry, workDir, false)
 
-	// 6. 下发一个必须通过真实工具才能完成的任务
-	prompt := "请调用工具读取下当前工作区目录下hello.txt文件的内容，并用一句话向我总结它说了什么"
+	// // 6. 下发一个必须通过真实工具才能完成的任务
+	// prompt := "请调用工具读取下当前工作区目录下hello.txt文件的内容，并用一句话向我总结它说了什么"
+
+	// 发起一个需要连贯物理动作的任务
+	prompt := `
+	请帮我执行以下操作：
+	1. 用bash查看下我当前电脑的go版本
+	2. 帮我写一个简单的helloworld.go文件，输出"Hello, go-tiny-claw"
+	3. 用bash编译并运行这个go文件，确认它能正常工作
+	`
 
 	err := eng.Run(context.Background(), prompt)
 	if err != nil {
